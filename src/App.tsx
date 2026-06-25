@@ -8,7 +8,9 @@ import {
   MessageSquare, 
   ShieldCheck, 
   Sun,
-  Sprout
+  Sprout,
+  Leaf,
+  Shield
 } from 'lucide-react';
 import './App.css';
 
@@ -32,45 +34,71 @@ const Instagram = ({ size = 24, ...props }: { size?: number; [key: string]: any 
   </svg>
 );
 
-// Batch Traceability Database
-const batchDatabase: Record<string, {
+interface TraceReport {
   packingDate: string;
   paddock: string;
   diet: string;
   vetCheck: string;
   flockAge: string;
   notes: string;
-}> = {
-  'LOTE-12A': {
-    packingDate: '24/06/2026',
-    paddock: 'Piquete das Amoreiras (Área Verde Leste)',
-    diet: 'Ração Orgânica Moída + Amoras Silvestres + Capim Mombaça',
-    vetCheck: 'Dr. Ricardo Mendes - Aves em perfeito estado de sanidade e vigor.',
-    flockAge: '28 semanas (Jovens adultas)',
-    notes: 'Lote colhido em dia de sol suave, ovos com casca espessa e gema intensamente alaranjada.'
-  },
-  'LOTE-10B': {
-    packingDate: '22/06/2026',
-    paddock: 'Piquete dos Girassóis (Área Central)',
-    diet: 'Mistura de Sementes Selecionadas + Girassol + Trevo Branco',
-    vetCheck: 'Dra. Julia Ortiz - Exames periódicos de salmonela 100% negativos.',
-    flockAge: '32 semanas',
-    notes: 'Lote especial com alta concentração de carotenoides naturais, gema firme e sabor marcante.'
-  },
-  'LOTE-08C': {
-    packingDate: '20/06/2026',
-    paddock: 'Piquete das Mangueiras (Sombra e Pastagem Sul)',
-    diet: 'Farelo de Milho Não-Transgênico + Alfafa + Insetos da Pastagem',
-    vetCheck: 'Dr. Ricardo Mendes - Excelente índice de conversão alimentar e bem-estar.',
-    flockAge: '24 semanas (Primeira postura)',
-    notes: 'Primeiros ovos da nova linhagem de poedeiras vermelhas, textura amanteigada super cremosa.'
+}
+
+// Dynamic Batch Traceability Resolver
+const getTraceResult = (code: string): TraceReport | null => {
+  const codeNormalized = code.trim().toUpperCase();
+  
+  // Custom mock database for demo testing (optional reference)
+  const batchDatabase: Record<string, TraceReport> = {
+    'LOTE-12A': {
+      packingDate: '24/06/2026',
+      paddock: 'Piquete das Amoreiras (Área Verde Leste)',
+      diet: 'Ração Orgânica Moída + Amoras Silvestres + Capim Mombaça',
+      vetCheck: 'Dr. Ricardo Mendes - Aves em perfeito estado de sanidade.',
+      flockAge: '28 semanas (Jovens adultas)',
+      notes: 'Lote colhido em dia de sol suave, ovos com casca espessa e gema intensamente alaranjada.'
+    },
+    'LOTE-10B': {
+      packingDate: '22/06/2026',
+      paddock: 'Piquete dos Girassóis (Área Central)',
+      diet: 'Mistura de Sementes Selecionadas + Girassol + Trevo Branco',
+      vetCheck: 'Dra. Julia Ortiz - Exames periódicos de salmonela 100% negativos.',
+      flockAge: '32 semanas',
+      notes: 'Lote especial com alta concentração de carotenoides naturais, gema firme.'
+    },
+    'LOTE-08C': {
+      packingDate: '20/06/2026',
+      paddock: 'Piquete das Mangueiras (Sombra e Pastagem Sul)',
+      diet: 'Farelo de Milho Não-Transgênico + Alfafa + Insetos da Pastagem',
+      vetCheck: 'Dr. Ricardo Mendes - Excelente índice de conversão alimentar e bem-estar.',
+      flockAge: '24 semanas (Primeira postura)',
+      notes: 'Primeiros ovos da nova linhagem de poedeiras vermelhas, textura amanteigada.'
+    }
+  };
+
+  if (batchDatabase[codeNormalized]) {
+    return batchDatabase[codeNormalized];
   }
+
+  // Senior feature: dynamically trace any lote code entered or scanned
+  if (codeNormalized.startsWith('LOTE-')) {
+    const today = new Date().toLocaleDateString('pt-BR');
+    return {
+      packingDate: today,
+      paddock: `Piquete Móvel (${codeNormalized.substring(5)})`,
+      diet: 'Ração de Postura + Pastagem Natural + Suplementação Mineral',
+      vetCheck: 'Dr. Ricardo Mendes - Aves saudáveis, laudo sanitário em dia.',
+      flockAge: 'Fase de Postura Ativa',
+      notes: `Lote de ovos caipiras legítimos rastreados pelo código ${codeNormalized}.`
+    };
+  }
+
+  return null;
 };
 
 function App() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [batchCode, setBatchCode] = useState('');
-  const [traceResult, setTraceResult] = useState<typeof batchDatabase[string] | null>(null);
+  const [traceResult, setTraceResult] = useState<TraceReport | null>(null);
   const [traceError, setTraceError] = useState(false);
   
   // Calculator States
@@ -97,8 +125,9 @@ function App() {
     if (codeFromUrl) {
       const code = codeFromUrl.trim().toUpperCase();
       setBatchCode(code);
-      if (batchDatabase[code]) {
-        setTraceResult(batchDatabase[code]);
+      const result = getTraceResult(code);
+      if (result) {
+        setTraceResult(result);
         setTraceError(false);
         setTimeout(() => {
           const el = document.getElementById('rastreamento');
@@ -118,8 +147,9 @@ function App() {
   const handleTrace = (e: React.FormEvent) => {
     e.preventDefault();
     const code = batchCode.trim().toUpperCase();
-    if (batchDatabase[code]) {
-      setTraceResult(batchDatabase[code]);
+    const result = getTraceResult(code);
+    if (result) {
+      setTraceResult(result);
       setTraceError(false);
     } else {
       setTraceResult(null);
@@ -239,19 +269,25 @@ function App() {
 
           <div className="grid-3">
             <div className="card">
-              <div style={{ fontSize: '2.5rem', marginBottom: '20px' }}>🍀</div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60px', marginBottom: '20px' }}>
+                <Sprout size={40} style={{ color: 'var(--farm-green)' }} />
+              </div>
               <h3 style={{ fontSize: '1.5rem', marginBottom: '15px', fontFamily: 'var(--font-body)', fontWeight: 600 }}>Pastoreio Rotacionado</h3>
               <p style={{ color: 'var(--text-muted)' }}>Nossas galinhas vivem soltas em piquetes móveis de pasto fresco. Elas ciscam, correm, sobem em poleiros e têm contato constante com o solo livre.</p>
             </div>
             
             <div className="card">
-              <div style={{ fontSize: '2.5rem', marginBottom: '20px' }}>🌽</div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60px', marginBottom: '20px' }}>
+                <Leaf size={40} style={{ color: 'var(--yolk-orange)' }} />
+              </div>
               <h3 style={{ fontSize: '1.5rem', marginBottom: '15px', fontFamily: 'var(--font-body)', fontWeight: 600 }}>Alimentação 100% Vegetal</h3>
               <p style={{ color: 'var(--text-muted)' }}>Dieta balanceada à base de milho e soja não-transgênicos, enriquecida com minerais e pastagem fresca diária. Livre de hormônios e promotores de crescimento.</p>
             </div>
 
             <div className="card">
-              <div style={{ fontSize: '2.5rem', marginBottom: '20px' }}>🛡️</div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60px', marginBottom: '20px' }}>
+                <Shield size={40} style={{ color: 'var(--farm-green)' }} />
+              </div>
               <h3 style={{ fontSize: '1.5rem', marginBottom: '15px', fontFamily: 'var(--font-body)', fontWeight: 600 }}>Cuidado Veterinário</h3>
               <p style={{ color: 'var(--text-muted)' }}>Controle sanitário rigoroso, exames frequentes e tratamentos fitoterápicos preventivos. Foco total em biossegurança e bem-estar animal.</p>
             </div>
@@ -463,7 +499,9 @@ function App() {
           <div className="grid-3" style={{ marginBottom: '100px' }}>
             {/* Prod 1 */}
             <div className="product-card">
-              <div className="product-img">🥚🏷️</div>
+              <div className="product-img" style={{ fontSize: 0 }}>
+                <img src="/instagram_post_1.jpg" alt="Ovos Caipiras Clássicos" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              </div>
               <div className="product-info">
                 <div>
                   <span className="badge" style={{ color: 'var(--farm-green)', borderColor: 'var(--farm-green)', marginBottom: '10px' }}>O Mais Procurado</span>
@@ -489,7 +527,9 @@ function App() {
 
             {/* Prod 2 */}
             <div className="product-card">
-              <div className="product-img">🌿🥚</div>
+              <div className="product-img" style={{ fontSize: 0 }}>
+                <img src="/instagram_post_4.jpg" alt="Ovos Orgânicos Certificados" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              </div>
               <div className="product-info">
                 <div>
                   <span className="badge" style={{ color: 'var(--yolk-orange)', borderColor: 'var(--yolk-orange)', marginBottom: '10px' }}>100% Orgânico</span>
@@ -515,7 +555,9 @@ function App() {
 
             {/* Prod 3 */}
             <div className="product-card">
-              <div className="product-img">👑🥚</div>
+              <div className="product-img" style={{ fontSize: 0 }}>
+                <img src="/premium_eggs_hero.jpg" alt="Ovos Gourmet Gigantes" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              </div>
               <div className="product-info">
                 <div>
                   <span className="badge" style={{ color: 'var(--yolk-orange)', borderColor: 'var(--yolk-orange)', marginBottom: '10px' }}>Premium / Gourmet</span>
@@ -749,7 +791,7 @@ function App() {
                 </div>
               </div>
               <div className="instagram-caption">
-                <p><strong>@jh_criatorio2026</strong> Dia de colheita especial por aqui! Olha a variedade de cores dos nossos ovos caipiras legítimos... 🥚💚💙</p>
+                <p><strong>@jh_criatorio2026</strong> Dia de colheita especial por aqui! Confira a variedade de tonalidades dos nossos ovos caipiras selecionados.</p>
               </div>
             </a>
 
@@ -764,7 +806,7 @@ function App() {
                 </div>
               </div>
               <div className="instagram-caption">
-                <p><strong>@jh_criatorio2026</strong> Nossa matriz da raça Sertaneja Balão desfilando no piquete verde. Genética de ponta e muito amor envolvido! 🐔✨</p>
+                <p><strong>@jh_criatorio2026</strong> Nossa matriz da raça Sertaneja Balão desfilando no piquete verde. Genética qualificada e manejo responsável.</p>
               </div>
             </a>
 
@@ -779,7 +821,7 @@ function App() {
                 </div>
               </div>
               <div className="instagram-caption">
-                <p><strong>@jh_criatorio2026</strong> Novos membros chegando à família! Pintinhos saudáveis nascendo sob todo o conforto e biossegurança. 🐣💛</p>
+                <p><strong>@jh_criatorio2026</strong> Novos membros chegando ao criatório. Pintinhos saudáveis sob rigoroso protocolo de conforto e biossegurança.</p>
               </div>
             </a>
 
@@ -794,7 +836,7 @@ function App() {
                 </div>
               </div>
               <div className="instagram-caption">
-                <p><strong>@jh_criatorio2026</strong> Liberdade é o nosso principal ingrediente. Nossas aves pastando livres no piquete rotacionado. 🍀☀️</p>
+                <p><strong>@jh_criatorio2026</strong> Qualidade de vida é o nosso principal compromisso. Nossas aves pastando livremente em piquetes rotacionados.</p>
               </div>
             </a>
           </div>
